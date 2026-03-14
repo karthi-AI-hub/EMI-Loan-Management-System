@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completed and Ongoing Loans</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Completed and Ongoing Loans</h1>
+            <p class="page-subtitle">Split portfolio visibility for closed and active loan accounts to support focused operational follow-up.</p>
+        </section>
+
+        <section class="card">
+            <div class="table-tools">
+                <input id="loanReportSearch" type="search" placeholder="Search by loan ID, customer, or amount...">
+            </div>
+            <h2>Completed Loans Register</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Loan ID</th>
+                            <th>Customer</th>
+                            <th>Loan Amount</th>
+                            <th>Total Paid</th>
+                            <th>Remaining</th>
+                        </tr>
+                    </thead>
+                    <tbody id="completedBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Ongoing Loans Register</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Loan ID</th>
+                            <th>Customer</th>
+                            <th>Loan Amount</th>
+                            <th>Total Paid</th>
+                            <th>Remaining</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ongoingBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        let completedLoansData = [];
+        let ongoingLoansData = [];
+
+        function renderRows(rows) {
+            if (!rows.length) {
+                return '<tr><td colspan="5">No records found.</td></tr>';
+            }
+
+            return rows.map((loan) => `
+                <tr>
+                    <td>${escapeHtml(loan.loan_id)}</td>
+                    <td>${escapeHtml(loan.customer_name)}</td>
+                    <td>${formatMoney(loan.loan_amount)}</td>
+                    <td>${formatMoney(loan.total_paid)}</td>
+                    <td>${formatMoney(loan.remaining)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function applyLoanReportSearch(rows, searchText) {
+            return rows.filter((loan) => {
+                const joined = [
+                    loan.loan_id,
+                    loan.customer_name,
+                    loan.loan_amount,
+                    loan.total_paid,
+                    loan.remaining
+                ].join(' ').toLowerCase();
+                return joined.includes(searchText);
+            });
+        }
+
+        function renderFilteredLoanReport() {
+            const searchText = document.getElementById('loanReportSearch').value.trim().toLowerCase();
+            const completedBody = document.getElementById('completedBody');
+            const ongoingBody = document.getElementById('ongoingBody');
+
+            completedBody.innerHTML = renderRows(applyLoanReportSearch(completedLoansData, searchText));
+            ongoingBody.innerHTML = renderRows(applyLoanReportSearch(ongoingLoansData, searchText));
+        }
+
+        async function loadCompletedOngoingReport() {
+            const completedBody = document.getElementById('completedBody');
+            const ongoingBody = document.getElementById('ongoingBody');
+
+            completedBody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+            ongoingBody.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+
+            try {
+                const loans = await apiGet(API.getLoans);
+                completedLoansData = loans.filter((loan) => loan.status === 'Completed');
+                ongoingLoansData = loans.filter((loan) => loan.status !== 'Completed');
+
+                renderFilteredLoanReport();
+            } catch (error) {
+                const row = `<tr><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+                completedBody.innerHTML = row;
+                ongoingBody.innerHTML = row;
+            }
+        }
+
+        document.getElementById('loanReportSearch').addEventListener('input', renderFilteredLoanReport);
+
+        loadCompletedOngoingReport();
+    </script>
+</body>
+</html>

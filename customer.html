@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Management</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Customer Management</h1>
+            <p class="page-subtitle">Register borrower profiles with complete contact details and maintain a clean customer ledger.</p>
+        </section>
+
+        <div id="customerMessage" class="message"></div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Customer Directory</h2>
+                <button id="openAddCustomerBtn" type="button" class="btn-inline">+ Add New Customer</button>
+            </div>
+            <div class="table-tools">
+                <input id="customerSearch" type="search" placeholder="Search by ID, name, phone, address...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="addCustomerModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="addCustomerModal"></div>
+            <div class="modal-panel">
+                <div class="modal-header">
+                    <h3>Add New Customer</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="addCustomerModal">Close</button>
+                </div>
+                <form id="customerForm">
+                    <div class="grid-2">
+                        <div>
+                            <label for="customer_name">Customer Name</label>
+                            <input id="customer_name" name="customer_name" type="text" required>
+                        </div>
+                        <div>
+                            <label for="phone_number">Phone Number</label>
+                            <input id="phone_number" name="phone_number" type="text" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="address">Address</label>
+                        <textarea id="address" name="address"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-inline btn-secondary" data-close-modal="addCustomerModal">Cancel</button>
+                        <button type="submit" class="btn-inline">Save Customer</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="editCustomerModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="editCustomerModal"></div>
+            <div class="modal-panel">
+                <div class="modal-header">
+                    <h3>Edit Customer</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="editCustomerModal">Close</button>
+                </div>
+                <form id="editCustomerForm">
+                    <input id="edit_customer_id" name="customer_id" type="hidden">
+                    <div class="grid-2">
+                        <div>
+                            <label for="edit_customer_name">Customer Name</label>
+                            <input id="edit_customer_name" name="customer_name" type="text" required>
+                        </div>
+                        <div>
+                            <label for="edit_phone_number">Phone Number</label>
+                            <input id="edit_phone_number" name="phone_number" type="text" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="edit_address">Address</label>
+                        <textarea id="edit_address" name="address"></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-inline btn-secondary" data-close-modal="editCustomerModal">Cancel</button>
+                        <button type="submit" class="btn-inline">Update Customer</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="customerDetailsModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="customerDetailsModal"></div>
+            <div class="modal-panel modal-panel-wide">
+                <div class="modal-header">
+                    <h3>Customer Full Details</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="customerDetailsModal">Close</button>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <small>Customer ID</small>
+                        <strong id="detailCustomerId">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Name</small>
+                        <strong id="detailCustomerName">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Phone</small>
+                        <strong id="detailCustomerPhone">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Address</small>
+                        <strong id="detailCustomerAddress">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Total Loans</small>
+                        <strong id="detailCustomerLoanCount">0</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Total Remaining</small>
+                        <strong id="detailCustomerRemaining">0.00</strong>
+                    </div>
+                </div>
+
+                <h4 class="sub-heading">Loans (Ascending by Loan ID)</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Loan ID</th>
+                                <th>Loan Amount</th>
+                                <th>Weeks</th>
+                                <th>Weekly EMI</th>
+                                <th>Total Paid</th>
+                                <th>Remaining</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailCustomerLoansBody"></tbody>
+                    </table>
+                </div>
+
+                <h4 class="sub-heading">Past Dues (Ascending by Due Date)</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Loan ID</th>
+                                <th>Installment</th>
+                                <th>Due Date</th>
+                                <th>Due Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailCustomerPastDuesBody"></tbody>
+                    </table>
+                </div>
+
+                <h4 class="sub-heading">Upcoming Dues (Ascending by Due Date)</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Loan ID</th>
+                                <th>Installment</th>
+                                <th>Due Date</th>
+                                <th>Due Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailCustomerUpcomingDuesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        let customersData = [];
+        let loansData = [];
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('open');
+            document.getElementById(modalId).setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('open');
+            document.getElementById(modalId).setAttribute('aria-hidden', 'true');
+        }
+
+        function openEditCustomer(customerId) {
+            const customer = customersData.find((item) => Number(item.customer_id) === Number(customerId));
+            if (!customer) {
+                showMessage('customerMessage', 'Customer not found.', true);
+                return;
+            }
+
+            document.getElementById('edit_customer_id').value = customer.customer_id;
+            document.getElementById('edit_customer_name').value = customer.customer_name;
+            document.getElementById('edit_phone_number').value = customer.phone_number;
+            document.getElementById('edit_address').value = customer.address || '';
+            openModal('editCustomerModal');
+        }
+
+        async function ensureLoansLoaded() {
+            if (loansData.length > 0) {
+                return;
+            }
+
+            loansData = await apiGet(API.getLoans);
+        }
+
+        function renderDueRows(targetId, rows, emptyMessage) {
+            const body = document.getElementById(targetId);
+            if (!rows.length) {
+                body.innerHTML = `<tr><td colspan="4">${escapeHtml(emptyMessage)}</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = rows.map((row) => `
+                <tr>
+                    <td>${escapeHtml(row.loan_id)}</td>
+                    <td>${escapeHtml(row.installment_no)}</td>
+                    <td>${escapeHtml(row.due_date)}</td>
+                    <td>${formatMoney(row.due_amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function openCustomerDetails(customerId) {
+            try {
+                await ensureLoansLoaded();
+            } catch (error) {
+                showMessage('customerMessage', 'Unable to load loan details: ' + error.message, true);
+                return;
+            }
+
+            const customer = customersData.find((item) => Number(item.customer_id) === Number(customerId));
+            if (!customer) {
+                showMessage('customerMessage', 'Customer not found.', true);
+                return;
+            }
+
+            const customerLoans = loansData
+                .filter((loan) => Number(loan.customer_id) === Number(customerId))
+                .sort((a, b) => Number(a.loan_id) - Number(b.loan_id));
+
+            document.getElementById('detailCustomerId').textContent = customer.customer_id;
+            document.getElementById('detailCustomerName').textContent = customer.customer_name;
+            document.getElementById('detailCustomerPhone').textContent = customer.phone_number;
+            document.getElementById('detailCustomerAddress').textContent = customer.address || '-';
+            document.getElementById('detailCustomerLoanCount').textContent = customerLoans.length;
+            document.getElementById('detailCustomerRemaining').textContent = formatMoney(
+                customerLoans.reduce((sum, loan) => sum + Number(loan.remaining || 0), 0)
+            );
+
+            const loansBody = document.getElementById('detailCustomerLoansBody');
+            if (!customerLoans.length) {
+                loansBody.innerHTML = '<tr><td colspan="7">No loans found for this customer.</td></tr>';
+                renderDueRows('detailCustomerPastDuesBody', [], 'No past dues.');
+                renderDueRows('detailCustomerUpcomingDuesBody', [], 'No upcoming dues.');
+                openModal('customerDetailsModal');
+                return;
+            }
+
+            loansBody.innerHTML = customerLoans.map((loan) => `
+                <tr>
+                    <td>${escapeHtml(loan.loan_id)}</td>
+                    <td>${formatMoney(loan.loan_amount)}</td>
+                    <td>${escapeHtml(loan.total_weeks)}</td>
+                    <td>${formatMoney(loan.weekly_payment)}</td>
+                    <td>${formatMoney(loan.total_paid)}</td>
+                    <td>${formatMoney(loan.remaining)}</td>
+                    <td>${statusBadge(loan.status)}</td>
+                </tr>
+            `).join('');
+
+            const allPastDues = [];
+            const allUpcomingDues = [];
+
+            customerLoans.forEach((loan) => {
+                const dues = buildLoanDues(loan);
+                dues.pastDues.forEach((item) => {
+                    allPastDues.push({
+                        loan_id: Number(loan.loan_id),
+                        installment_no: item.installment_no,
+                        due_date: item.due_date,
+                        due_amount: item.due_amount
+                    });
+                });
+                dues.upcomingDues.forEach((item) => {
+                    allUpcomingDues.push({
+                        loan_id: Number(loan.loan_id),
+                        installment_no: item.installment_no,
+                        due_date: item.due_date,
+                        due_amount: item.due_amount
+                    });
+                });
+            });
+
+            const dueSorter = (a, b) => a.due_date.localeCompare(b.due_date) || a.loan_id - b.loan_id;
+            allPastDues.sort(dueSorter);
+            allUpcomingDues.sort(dueSorter);
+
+            renderDueRows('detailCustomerPastDuesBody', allPastDues, 'No past dues.');
+            renderDueRows('detailCustomerUpcomingDuesBody', allUpcomingDues, 'No upcoming dues.');
+
+            openModal('customerDetailsModal');
+        }
+
+        function renderCustomersTable() {
+            const body = document.getElementById('customersBody');
+            const searchText = document.getElementById('customerSearch').value.trim().toLowerCase();
+
+            const filtered = customersData.filter((customer) => {
+                const joined = [
+                    customer.customer_id,
+                    customer.customer_name,
+                    customer.phone_number,
+                    customer.address || ''
+                ].join(' ').toLowerCase();
+                return joined.includes(searchText);
+            });
+
+            if (!filtered.length) {
+                body.innerHTML = '<tr><td colspan="5">No matching customers found.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = filtered.map((customer) => `
+                <tr class="clickable-row" onclick="openCustomerDetails(${Number(customer.customer_id)})" title="Tap to view full details">
+                    <td>${escapeHtml(customer.customer_id)}</td>
+                    <td>${escapeHtml(customer.customer_name)}</td>
+                    <td>${escapeHtml(customer.phone_number)}</td>
+                    <td>${escapeHtml(customer.address || '-')}</td>
+                    <td>
+                        <button type="button" class="btn-inline" onclick="event.stopPropagation(); openEditCustomer(${Number(customer.customer_id)})">Edit</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadCustomers() {
+            const body = document.getElementById('customersBody');
+            body.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+
+            try {
+                customersData = await apiGet(API.getCustomers);
+
+                if (!customersData.length) {
+                    body.innerHTML = '<tr><td colspan="5">No customers found.</td></tr>';
+                    return;
+                }
+
+                renderCustomersTable();
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+            }
+        }
+
+        document.getElementById('openAddCustomerBtn').addEventListener('click', () => openModal('addCustomerModal'));
+        document.getElementById('customerSearch').addEventListener('input', renderCustomersTable);
+
+        document.querySelectorAll('[data-close-modal]').forEach((element) => {
+            element.addEventListener('click', () => closeModal(element.getAttribute('data-close-modal')));
+        });
+
+        document.getElementById('customerForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.target;
+            const payload = Object.fromEntries(new FormData(form).entries());
+
+            try {
+                await apiPost(API.addCustomer, payload);
+                showMessage('customerMessage', 'Customer added successfully.');
+                form.reset();
+                closeModal('addCustomerModal');
+                loadCustomers();
+            } catch (error) {
+                showMessage('customerMessage', error.message, true);
+            }
+        });
+
+        document.getElementById('editCustomerForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const payload = Object.fromEntries(new FormData(event.target).entries());
+
+            try {
+                await apiPost(API.updateCustomer, payload);
+                showMessage('customerMessage', 'Customer updated successfully.');
+                closeModal('editCustomerModal');
+                loadCustomers();
+            } catch (error) {
+                showMessage('customerMessage', error.message, true);
+            }
+        });
+
+        loadCustomers();
+    </script>
+</body>
+</html>

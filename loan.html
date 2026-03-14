@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Management</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Loan and EMI Operations</h1>
+            <p class="page-subtitle">Disburse loans, auto-calculate weekly EMI schedules, and record collection entries in real time.</p>
+        </section>
+
+        <div id="loanMessage" class="message"></div>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Loan Register</h2>
+                <div class="actions">
+                    <button id="openAddPaymentBtn" type="button" class="btn-inline btn-secondary">+ Record Payment</button>
+                    <button id="openAddLoanBtn" type="button" class="btn-inline">+ Add New Loan</button>
+                </div>
+            </div>
+            <div class="table-tools">
+                <input id="loanSearch" type="search" placeholder="Search by loan ID, customer, status, or date...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Loan ID</th>
+                            <th>Customer</th>
+                            <th>Loan Amount</th>
+                            <th>Weeks</th>
+                            <th>Weekly EMI</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Total Paid</th>
+                            <th>Remaining</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loansBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="addLoanModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="addLoanModal"></div>
+            <div class="modal-panel">
+                <div class="modal-header">
+                    <h3>Add New Loan</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="addLoanModal">Close</button>
+                </div>
+                <form id="loanForm">
+                    <div class="grid-2">
+                        <div>
+                            <label for="customer_id">Customer</label>
+                            <select id="customer_id" name="customer_id" required></select>
+                        </div>
+                        <div>
+                            <label for="start_date">Start Date</label>
+                            <input id="start_date" name="start_date" type="date" required>
+                        </div>
+                        <div>
+                            <label for="loan_amount">Loan Amount</label>
+                            <input id="loan_amount" name="loan_amount" type="number" min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="total_weeks">Total Weeks</label>
+                            <input id="total_weeks" name="total_weeks" type="number" min="1" step="1" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Weekly EMI (Auto)</label>
+                        <input id="weekly_preview" type="text" value="0.00" readonly>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-inline btn-secondary" data-close-modal="addLoanModal">Cancel</button>
+                        <button type="submit" class="btn-inline">Save Loan</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="addPaymentModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="addPaymentModal"></div>
+            <div class="modal-panel">
+                <div class="modal-header">
+                    <h3>Record Payment</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="addPaymentModal">Close</button>
+                </div>
+                <form id="paymentForm">
+                    <div class="grid-3">
+                        <div>
+                            <label for="payment_loan_id">Loan</label>
+                            <select id="payment_loan_id" name="loan_id" required></select>
+                        </div>
+                        <div>
+                            <label for="amount">Amount</label>
+                            <input id="amount" name="amount" type="number" min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="payment_date">Payment Date</label>
+                            <input id="payment_date" name="payment_date" type="date">
+                        </div>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-inline btn-secondary" data-close-modal="addPaymentModal">Cancel</button>
+                        <button type="submit" class="btn-inline">Save Payment</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="loanDetailsModal" class="modal" aria-hidden="true">
+            <div class="modal-backdrop" data-close-modal="loanDetailsModal"></div>
+            <div class="modal-panel modal-panel-wide">
+                <div class="modal-header">
+                    <h3>Loan Full Details</h3>
+                    <button type="button" class="btn-inline btn-secondary" data-close-modal="loanDetailsModal">Close</button>
+                </div>
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <small>Loan ID</small>
+                        <strong id="detailLoanId">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Customer</small>
+                        <strong id="detailLoanCustomer">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Phone</small>
+                        <strong id="detailLoanPhone">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Loan Amount</small>
+                        <strong id="detailLoanAmount">0.00</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Weekly EMI</small>
+                        <strong id="detailLoanWeekly">0.00</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Weeks</small>
+                        <strong id="detailLoanWeeks">0</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Total Paid</small>
+                        <strong id="detailLoanPaid">0.00</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Remaining</small>
+                        <strong id="detailLoanRemaining">0.00</strong>
+                    </div>
+                    <div class="detail-item">
+                        <small>Status</small>
+                        <strong id="detailLoanStatus">-</strong>
+                    </div>
+                </div>
+
+                <h4 class="sub-heading">Past Dues (Ascending by Due Date)</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Installment</th>
+                                <th>Due Date</th>
+                                <th>Due Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailLoanPastDuesBody"></tbody>
+                    </table>
+                </div>
+
+                <h4 class="sub-heading">Upcoming Dues (Ascending by Due Date)</h4>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Installment</th>
+                                <th>Due Date</th>
+                                <th>Due Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailLoanUpcomingDuesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        let loansData = [];
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('open');
+            document.getElementById(modalId).setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('open');
+            document.getElementById(modalId).setAttribute('aria-hidden', 'true');
+        }
+
+        function renderLoanDueRows(targetId, rows, emptyMessage) {
+            const body = document.getElementById(targetId);
+            if (!rows.length) {
+                body.innerHTML = `<tr><td colspan="3">${escapeHtml(emptyMessage)}</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = rows.map((row) => `
+                <tr>
+                    <td>${escapeHtml(row.installment_no)}</td>
+                    <td>${escapeHtml(row.due_date)}</td>
+                    <td>${formatMoney(row.due_amount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function openLoanDetails(loanId) {
+            const loan = loansData.find((item) => Number(item.loan_id) === Number(loanId));
+            if (!loan) {
+                showMessage('loanMessage', 'Loan not found.', true);
+                return;
+            }
+
+            document.getElementById('detailLoanId').textContent = loan.loan_id;
+            document.getElementById('detailLoanCustomer').textContent = loan.customer_name;
+            document.getElementById('detailLoanPhone').textContent = loan.phone_number || '-';
+            document.getElementById('detailLoanAmount').textContent = formatMoney(loan.loan_amount);
+            document.getElementById('detailLoanWeekly').textContent = formatMoney(loan.weekly_payment);
+            document.getElementById('detailLoanWeeks').textContent = loan.total_weeks;
+            document.getElementById('detailLoanPaid').textContent = formatMoney(loan.total_paid);
+            document.getElementById('detailLoanRemaining').textContent = formatMoney(loan.remaining);
+            document.getElementById('detailLoanStatus').innerHTML = statusBadge(loan.status);
+
+            const dues = buildLoanDues(loan);
+            const dueSorter = (a, b) => a.due_date.localeCompare(b.due_date) || a.installment_no - b.installment_no;
+            const pastSorted = [...dues.pastDues].sort(dueSorter);
+            const upcomingSorted = [...dues.upcomingDues].sort(dueSorter);
+
+            renderLoanDueRows('detailLoanPastDuesBody', pastSorted, 'No past dues.');
+            renderLoanDueRows('detailLoanUpcomingDuesBody', upcomingSorted, 'No upcoming dues.');
+
+            openModal('loanDetailsModal');
+        }
+
+        function renderLoansTable() {
+            const body = document.getElementById('loansBody');
+            const searchText = document.getElementById('loanSearch').value.trim().toLowerCase();
+
+            const filtered = loansData.filter((loan) => {
+                const joined = [
+                    loan.loan_id,
+                    loan.customer_name,
+                    loan.loan_amount,
+                    loan.total_weeks,
+                    loan.weekly_payment,
+                    loan.start_date,
+                    loan.end_date,
+                    loan.total_paid,
+                    loan.remaining,
+                    loan.status
+                ].join(' ').toLowerCase();
+                return joined.includes(searchText);
+            });
+
+            if (!filtered.length) {
+                body.innerHTML = '<tr><td colspan="10">No matching loans found.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = filtered.map((loan) => `
+                <tr class="clickable-row" onclick="openLoanDetails(${Number(loan.loan_id)})" title="Tap to view full details">
+                    <td>${escapeHtml(loan.loan_id)}</td>
+                    <td>${escapeHtml(loan.customer_name)}</td>
+                    <td>${formatMoney(loan.loan_amount)}</td>
+                    <td>${escapeHtml(loan.total_weeks)}</td>
+                    <td>${formatMoney(loan.weekly_payment)}</td>
+                    <td>${escapeHtml(loan.start_date)}</td>
+                    <td>${escapeHtml(loan.end_date)}</td>
+                    <td>${formatMoney(loan.total_paid)}</td>
+                    <td>${formatMoney(loan.remaining)}</td>
+                    <td>${statusBadge(loan.status)}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadCustomersDropdown() {
+            const customerSelect = document.getElementById('customer_id');
+            customerSelect.innerHTML = '<option value="">Select Customer</option>';
+
+            const customers = await apiGet(API.getCustomers);
+            for (const customer of customers) {
+                const option = document.createElement('option');
+                option.value = customer.customer_id;
+                option.textContent = `${customer.customer_name} (${customer.phone_number})`;
+                customerSelect.appendChild(option);
+            }
+        }
+
+        async function loadLoans() {
+            const body = document.getElementById('loansBody');
+            const paymentLoanSelect = document.getElementById('payment_loan_id');
+            body.innerHTML = '<tr><td colspan="10">Loading...</td></tr>';
+            paymentLoanSelect.innerHTML = '<option value="">Select Loan</option>';
+
+            try {
+                loansData = await apiGet(API.getLoans);
+
+                if (!loansData.length) {
+                    body.innerHTML = '<tr><td colspan="10">No loans found.</td></tr>';
+                    return;
+                }
+
+                renderLoansTable();
+
+                for (const loan of loansData) {
+                    const option = document.createElement('option');
+                    option.value = loan.loan_id;
+                    option.textContent = `#${loan.loan_id} - ${loan.customer_name} (Remaining: ${formatMoney(loan.remaining)})`;
+                    paymentLoanSelect.appendChild(option);
+                }
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="10">${escapeHtml(error.message)}</td></tr>`;
+            }
+        }
+
+        document.getElementById('loanSearch').addEventListener('input', renderLoansTable);
+        document.getElementById('openAddLoanBtn').addEventListener('click', () => openModal('addLoanModal'));
+        document.getElementById('openAddPaymentBtn').addEventListener('click', () => openModal('addPaymentModal'));
+        document.querySelectorAll('[data-close-modal]').forEach((element) => {
+            element.addEventListener('click', () => closeModal(element.getAttribute('data-close-modal')));
+        });
+
+        document.getElementById('loan_amount').addEventListener('input', updateWeeklyPreview);
+        document.getElementById('total_weeks').addEventListener('input', updateWeeklyPreview);
+
+        function updateWeeklyPreview() {
+            const amount = document.getElementById('loan_amount').value;
+            const weeks = document.getElementById('total_weeks').value;
+            document.getElementById('weekly_preview').value = calculateWeeklyPayment(amount, weeks);
+        }
+
+        document.getElementById('loanForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const payload = Object.fromEntries(new FormData(event.target).entries());
+
+            try {
+                await apiPost(API.addLoan, payload);
+                showMessage('loanMessage', 'Loan created successfully.');
+                event.target.reset();
+                updateWeeklyPreview();
+                closeModal('addLoanModal');
+                loadLoans();
+            } catch (error) {
+                showMessage('loanMessage', error.message, true);
+            }
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const payload = Object.fromEntries(new FormData(event.target).entries());
+
+            try {
+                await apiPost(API.addPayment, payload);
+                showMessage('loanMessage', 'Payment recorded successfully.');
+                event.target.reset();
+                closeModal('addPaymentModal');
+                loadLoans();
+            } catch (error) {
+                showMessage('loanMessage', error.message, true);
+            }
+        });
+
+        async function init() {
+            try {
+                await loadCustomersDropdown();
+                await loadLoans();
+                updateWeeklyPreview();
+            } catch (error) {
+                showMessage('loanMessage', error.message, true);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

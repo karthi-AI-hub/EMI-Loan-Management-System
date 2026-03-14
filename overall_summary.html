@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overall Summary</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Overall Summary</h1>
+            <p class="page-subtitle">High-level business metrics covering customer base, collection performance, and pending repayment exposure.</p>
+        </section>
+
+        <div id="summaryMessage" class="message"></div>
+
+        <section class="card">
+            <div class="grid-3">
+                <div class="metric">
+                    <h3>Total Customers</h3>
+                    <p id="totalCustomers">0</p>
+                </div>
+                <div class="metric">
+                    <h3>Paid Customers</h3>
+                    <p id="paidCustomers">0</p>
+                </div>
+                <div class="metric">
+                    <h3>Unpaid Customers</h3>
+                    <p id="unpaidCustomers">0</p>
+                </div>
+                <div class="metric">
+                    <h3>Total Collected Amount</h3>
+                    <p id="totalCollected">0.00</p>
+                </div>
+                <div class="metric">
+                    <h3>Remaining Amount</h3>
+                    <p id="remainingAmount">0.00</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadOverallSummary() {
+            const [customers, loans] = await Promise.all([
+                apiGet(API.getCustomers),
+                apiGet(API.getLoans)
+            ]);
+
+            let totalCollected = 0;
+            let totalRemaining = 0;
+            const paidCustomerIds = new Set();
+            const unpaidCustomerIds = new Set();
+
+            for (const loan of loans) {
+                totalCollected += Number(loan.total_paid);
+                totalRemaining += Number(loan.remaining);
+
+                if (Number(loan.remaining) <= 0) {
+                    paidCustomerIds.add(String(loan.customer_id));
+                } else {
+                    unpaidCustomerIds.add(String(loan.customer_id));
+                }
+            }
+
+            // If a customer has both completed and ongoing loans, treat as unpaid currently.
+            for (const id of unpaidCustomerIds) {
+                paidCustomerIds.delete(id);
+            }
+
+            document.getElementById('totalCustomers').textContent = customers.length;
+            document.getElementById('paidCustomers').textContent = paidCustomerIds.size;
+            document.getElementById('unpaidCustomers').textContent = unpaidCustomerIds.size;
+            document.getElementById('totalCollected').textContent = formatMoney(totalCollected);
+            document.getElementById('remainingAmount').textContent = formatMoney(totalRemaining);
+        }
+
+        loadOverallSummary().catch((error) => {
+            showMessage('summaryMessage', 'Failed to load summary: ' + error.message, true);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upcoming Dues</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Upcoming Dues</h1>
+            <p class="page-subtitle">Track upcoming and overdue installment dues based on each active loan's weekly schedule.</p>
+        </section>
+
+        <section class="card">
+            <div class="grid-3">
+                <div class="metric">
+                    <h3>Upcoming (7 Days)</h3>
+                    <p id="upcomingCount">0</p>
+                </div>
+                <div class="metric">
+                    <h3>Overdue Loans</h3>
+                    <p id="overdueCount">0</p>
+                </div>
+                <div class="metric">
+                    <h3>Due Amount (7 Days)</h3>
+                    <p id="upcomingAmount">0.00</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="table-tools">
+                <input id="duesSearch" type="search" placeholder="Search by customer, loan ID, phone, status, or due date...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Loan ID</th>
+                            <th>Customer</th>
+                            <th>Phone</th>
+                            <th>Next Installment</th>
+                            <th>Next Due Date</th>
+                            <th>Weekly Due</th>
+                            <th>Remaining</th>
+                            <th>Days Left</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="duesBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        let duesData = [];
+
+        function diffDays(fromDate, toDate) {
+            const ms = toDate.getTime() - fromDate.getTime();
+            return Math.floor(ms / (1000 * 60 * 60 * 24));
+        }
+
+        function getDueStatus(daysLeft) {
+            if (daysLeft < 0) {
+                return { text: 'Overdue', cls: 'overdue' };
+            }
+            if (daysLeft <= 7) {
+                return { text: 'Upcoming', cls: 'upcoming' };
+            }
+            return { text: 'Later', cls: 'later' };
+        }
+
+        function dueBadge(statusObj) {
+            return `<span class="badge ${statusObj.cls}">${escapeHtml(statusObj.text)}</span>`;
+        }
+
+        function renderDuesTable() {
+            const body = document.getElementById('duesBody');
+            const searchText = document.getElementById('duesSearch').value.trim().toLowerCase();
+
+            const filtered = duesData.filter((item) => {
+                const joined = [
+                    item.loan_id,
+                    item.customer_name,
+                    item.phone_number,
+                    item.next_installment_no,
+                    item.next_due_date,
+                    item.weekly_due,
+                    item.remaining,
+                    item.days_left,
+                    item.status_text
+                ].join(' ').toLowerCase();
+                return joined.includes(searchText);
+            });
+
+            if (!filtered.length) {
+                body.innerHTML = '<tr><td colspan="9">No matching dues found.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = filtered.map((item) => `
+                <tr>
+                    <td>${escapeHtml(item.loan_id)}</td>
+                    <td>${escapeHtml(item.customer_name)}</td>
+                    <td>${escapeHtml(item.phone_number || '-')}</td>
+                    <td>${escapeHtml(item.next_installment_no)}</td>
+                    <td>${escapeHtml(item.next_due_date)}</td>
+                    <td>${formatMoney(item.weekly_due)}</td>
+                    <td>${formatMoney(item.remaining)}</td>
+                    <td>${escapeHtml(item.days_left)}</td>
+                    <td>${dueBadge({ text: item.status_text, cls: item.status_cls })}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderSummary() {
+            const upcoming = duesData.filter((item) => item.days_left >= 0 && item.days_left <= 7);
+            const overdue = duesData.filter((item) => item.days_left < 0);
+
+            const upcomingAmount = upcoming.reduce((sum, item) => sum + item.weekly_due, 0);
+
+            document.getElementById('upcomingCount').textContent = upcoming.length;
+            document.getElementById('overdueCount').textContent = overdue.length;
+            document.getElementById('upcomingAmount').textContent = formatMoney(upcomingAmount);
+        }
+
+        async function loadUpcomingDues() {
+            const body = document.getElementById('duesBody');
+            body.innerHTML = '<tr><td colspan="9">Loading...</td></tr>';
+
+            try {
+                const loans = await apiGet(API.getLoans);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                duesData = loans
+                    .filter((loan) => loan.status === 'Ongoing')
+                    .map((loan) => {
+                        const weeklyDue = Number(loan.weekly_payment || 0);
+                        const totalPaid = Number(loan.total_paid || 0);
+                        const remaining = Number(loan.remaining || 0);
+
+                        const paidWeeks = calculatePaidInstallments(totalPaid, weeklyDue, Number(loan.total_weeks || 0));
+                        const dues = buildLoanDues(loan, today);
+
+                        const nextInstallmentNo = paidWeeks + 1;
+                        const nextDueDate = dues.upcomingDues.length > 0
+                            ? dues.upcomingDues[0].due_date
+                            : (dues.pastDues.length > 0 ? dues.pastDues[dues.pastDues.length - 1].due_date : String(loan.end_date));
+
+                        const nextDueDateObj = parseIsoDate(nextDueDate);
+                        const daysLeft = diffDays(today, nextDueDateObj);
+
+                        const statusObj = getDueStatus(daysLeft);
+
+                        return {
+                            loan_id: Number(loan.loan_id),
+                            customer_name: String(loan.customer_name || ''),
+                            phone_number: String(loan.phone_number || ''),
+                            next_installment_no: nextInstallmentNo,
+                            next_due_date: nextDueDate,
+                            weekly_due: Math.min(weeklyDue, remaining),
+                            remaining,
+                            days_left: daysLeft,
+                            status_text: statusObj.text,
+                            status_cls: statusObj.cls
+                        };
+                    })
+                    .sort((a, b) => a.days_left - b.days_left || a.loan_id - b.loan_id);
+
+                if (!duesData.length) {
+                    body.innerHTML = '<tr><td colspan="9">No ongoing loans found.</td></tr>';
+                    renderSummary();
+                    return;
+                }
+
+                renderSummary();
+                renderDuesTable();
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="9">${escapeHtml(error.message)}</td></tr>`;
+            }
+        }
+
+        document.getElementById('duesSearch').addEventListener('input', renderDuesTable);
+
+        loadUpcomingDues();
+    </script>
+</body>
+</html>

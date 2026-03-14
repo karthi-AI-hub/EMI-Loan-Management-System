@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Payment Report</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="brand">EMI / Loan Management System</div>
+            <a class="nav-link" href="index.html">Home</a>
+            <a class="nav-link" href="customer.html">Customer</a>
+            <a class="nav-link" href="loan.html">Loan</a>
+            <a class="nav-link" href="report.html">Reports</a>
+            <a class="nav-link" href="upcoming_dues.html">Upcoming Dues</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <h1 class="page-title">Customer Payment Report</h1>
+            <p class="page-subtitle">Customer-wise view of total payable amount, collections received, outstanding balance, and current repayment status.</p>
+        </section>
+
+        <section class="card">
+            <div class="table-tools">
+                <input id="customerReportSearch" type="search" placeholder="Search by customer or status...">
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Total Payable</th>
+                            <th>Total Paid</th>
+                            <th>Remaining</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerReportBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+    <script>
+        let customerReportData = [];
+
+        function renderCustomerReportTable() {
+            const body = document.getElementById('customerReportBody');
+            const searchText = document.getElementById('customerReportSearch').value.trim().toLowerCase();
+
+            const filtered = customerReportData.filter((row) => {
+                const remaining = Math.max(row.payable - row.paid, 0);
+                const status = remaining <= 0 ? 'Completed' : 'Ongoing';
+                const joined = [row.customer_name, row.payable, row.paid, remaining, status].join(' ').toLowerCase();
+                return joined.includes(searchText);
+            });
+
+            if (!filtered.length) {
+                body.innerHTML = '<tr><td colspan="5">No matching records found.</td></tr>';
+                return;
+            }
+
+            body.innerHTML = filtered.map((row) => {
+                const remaining = Math.max(row.payable - row.paid, 0);
+                const status = remaining <= 0 ? 'Completed' : 'Ongoing';
+
+                return `
+                    <tr>
+                        <td>${escapeHtml(row.customer_name)}</td>
+                        <td>${formatMoney(row.payable)}</td>
+                        <td>${formatMoney(row.paid)}</td>
+                        <td>${formatMoney(remaining)}</td>
+                        <td>${statusBadge(status)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadCustomerPaymentReport() {
+            const body = document.getElementById('customerReportBody');
+            body.innerHTML = '<tr><td colspan="5">Loading...</td></tr>';
+
+            try {
+                const loans = await apiGet(API.getLoans);
+                const grouped = {};
+
+                for (const loan of loans) {
+                    if (!grouped[loan.customer_id]) {
+                        grouped[loan.customer_id] = {
+                            customer_id: Number(loan.customer_id),
+                            customer_name: loan.customer_name,
+                            payable: 0,
+                            paid: 0
+                        };
+                    }
+
+                    grouped[loan.customer_id].payable += Number(loan.loan_amount);
+                    grouped[loan.customer_id].paid += Number(loan.total_paid);
+                }
+
+                customerReportData = Object.values(grouped).sort((a, b) => a.customer_id - b.customer_id);
+                if (!customerReportData.length) {
+                    body.innerHTML = '<tr><td colspan="5">No data found.</td></tr>';
+                    return;
+                }
+
+                renderCustomerReportTable();
+            } catch (error) {
+                body.innerHTML = `<tr><td colspan="5">${escapeHtml(error.message)}</td></tr>`;
+            }
+        }
+
+        document.getElementById('customerReportSearch').addEventListener('input', renderCustomerReportTable);
+
+        loadCustomerPaymentReport();
+    </script>
+</body>
+</html>
